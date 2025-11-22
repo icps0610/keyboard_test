@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>鍵盤輸入測試工具</title>
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48dGV4dCB5PSIuOWVtIiBmb250LXNpemU9IjkwIj7ijKg8L3RleHQ+PC9zdmc+">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1a1a1a;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+            color: #00ff88;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+
+        .status-panel {
+            background: #2d2d2d;
+            padding: 20px;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 800px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            position: relative;
+        }
+
+        .last-key {
+            font-size: 4em;
+            font-weight: bold;
+            color: #00ff88;
+            min-height: 1.2em;
+            margin: 10px 0;
+        }
+
+        .key-info {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            color: #aaa;
+            font-family: monospace;
+            font-size: 1.2em;
+        }
+
+        .reset-btn {
+            background: #ff4444;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 5px;
+            font-size: 1em;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: background 0.3s;
+            font-weight: bold;
+        }
+
+        .reset-btn:hover {
+            background: #ff6666;
+        }
+
+        .keyboard-container {
+            background: #222;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            user-select: none;
+        }
+
+        .row {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 5px;
+            gap: 5px;
+        }
+
+        .key {
+            width: 50px;
+            height: 50px;
+            border: 2px solid #444;
+            border-radius: 5px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: #888;
+            transition: all 0.1s;
+            position: relative;
+            background: #333;
+        }
+
+        .key.active {
+            background: #00ff88;
+            color: #000;
+            border-color: #00ff88;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.6);
+            transform: translateY(2px);
+        }
+
+        .key.wide-2 {
+            width: 100px;
+        }
+
+        .key.wide-3 {
+            width: 120px;
+        }
+
+        .key.space {
+            width: 300px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>⌨️ 鍵盤輸入測試</h1>
+    <p>請按下鍵盤上的任意鍵來測試，按過的鍵會持續亮起</p>
+
+    <div class="status-panel">
+        <div>最後按下的鍵：</div>
+        <div id="displayKey" class="last-key">-</div>
+        <div class="key-info">
+            <span id="keyCode">Code: -</span>
+            <span id="keyWhich">Key: -</span>
+        </div>
+        <button id="resetBtn" class="reset-btn">重置測試狀態</button>
+    </div>
+
+    <div class="keyboard-container" id="keyboard">
+        <!-- 鍵盤將由 JS 動態生成 -->
+    </div>
+
+    <script>
+        // 鍵盤佈局定義
+        const keyboardLayout = [
+            [
+                { code: 'Escape', label: 'ESC' },
+                { code: 'F1', label: 'F1' }, { code: 'F2', label: 'F2' }, { code: 'F3', label: 'F3' }, { code: 'F4', label: 'F4' },
+                { code: 'F5', label: 'F5' }, { code: 'F6', label: 'F6' }, { code: 'F7', label: 'F7' }, { code: 'F8', label: 'F8' },
+                { code: 'F9', label: 'F9' }, { code: 'F10', label: 'F10' }, { code: 'F11', label: 'F11' }, { code: 'F12', label: 'F12' }
+            ],
+            [
+                { code: 'Backquote', label: '`' }, { code: 'Digit1', label: '1' }, { code: 'Digit2', label: '2' }, { code: 'Digit3', label: '3' },
+                { code: 'Digit4', label: '4' }, { code: 'Digit5', label: '5' }, { code: 'Digit6', label: '6' }, { code: 'Digit7', label: '7' },
+                { code: 'Digit8', label: '8' }, { code: 'Digit9', label: '9' }, { code: 'Digit0', label: '0' }, { code: 'Minus', label: '-' },
+                { code: 'Equal', label: '=' }, { code: 'Backspace', label: '←', class: 'wide-2' }
+            ],
+            [
+                { code: 'Tab', label: 'Tab', class: 'wide-2' }, { code: 'KeyQ', label: 'Q' }, { code: 'KeyW', label: 'W' }, { code: 'KeyE', label: 'E' },
+                { code: 'KeyR', label: 'R' }, { code: 'KeyT', label: 'T' }, { code: 'KeyY', label: 'Y' }, { code: 'KeyU', label: 'U' },
+                { code: 'KeyI', label: 'I' }, { code: 'KeyO', label: 'O' }, { code: 'KeyP', label: 'P' }, { code: 'BracketLeft', label: '[' },
+                { code: 'BracketRight', label: ']' }, { code: 'Backslash', label: '\\' }
+            ],
+            [
+                { code: 'CapsLock', label: 'Caps', class: 'wide-2' }, { code: 'KeyA', label: 'A' }, { code: 'KeyS', label: 'S' }, { code: 'KeyD', label: 'D' },
+                { code: 'KeyF', label: 'F' }, { code: 'KeyG', label: 'G' }, { code: 'KeyH', label: 'H' }, { code: 'KeyJ', label: 'J' },
+                { code: 'KeyK', label: 'K' }, { code: 'KeyL', label: 'L' }, { code: 'Semicolon', label: ';' }, { code: 'Quote', label: "'" },
+                { code: 'Enter', label: 'Enter', class: 'wide-2' }
+            ],
+            [
+                { code: 'ShiftLeft', label: 'Shift', class: 'wide-3' }, { code: 'KeyZ', label: 'Z' }, { code: 'KeyX', label: 'X' }, { code: 'KeyC', label: 'C' },
+                { code: 'KeyV', label: 'V' }, { code: 'KeyB', label: 'B' }, { code: 'KeyN', label: 'N' }, { code: 'KeyM', label: 'M' },
+                { code: 'Comma', label: ',' }, { code: 'Period', label: '.' }, { code: 'Slash', label: '/' }, { code: 'ShiftRight', label: 'Shift', class: 'wide-3' }
+            ],
+            [
+                { code: 'ControlLeft', label: 'Ctrl' }, { code: 'MetaLeft', label: 'Win' }, { code: 'AltLeft', label: 'Alt' },
+                { code: 'Space', label: 'Space', class: 'space' },
+                { code: 'AltRight', label: 'Alt' }, { code: 'MetaRight', label: 'Win' }, { code: 'ContextMenu', label: 'Menu' }, { code: 'ControlRight', label: 'Ctrl' }
+            ]
+        ];
+
+        const keyboardContainer = document.getElementById('keyboard');
+        const displayKey = document.getElementById('displayKey');
+        const displayCode = document.getElementById('keyCode');
+        const displayWhich = document.getElementById('keyWhich');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // 初始化鍵盤介面
+        keyboardLayout.forEach(row => {
+            const rowDiv = document.createElement('div');
+            rowDiv.className = 'row';
+            row.forEach(key => {
+                const keyDiv = document.createElement('div');
+                keyDiv.className = `key ${key.class || ''}`;
+                keyDiv.dataset.code = key.code;
+                keyDiv.textContent = key.label;
+                rowDiv.appendChild(keyDiv);
+            });
+            keyboardContainer.appendChild(rowDiv);
+        });
+
+        // 監聽鍵盤事件
+        document.addEventListener('keydown', (e) => {
+            e.preventDefault(); // 防止瀏覽器預設行為
+
+            // 更新顯示資訊
+            displayKey.textContent = e.key === ' ' ? 'Space' : e.key;
+            displayCode.textContent = `Code: ${e.code}`;
+            displayWhich.textContent = `Key: ${e.key}`;
+
+            // 視覺回饋 (只加不減)
+            const keyElement = document.querySelector(`.key[data-code="${e.code}"]`);
+            if (keyElement) {
+                keyElement.classList.add('active');
+            }
+        });
+
+        // 重置按鈕
+        resetBtn.addEventListener('click', () => {
+            document.querySelectorAll('.key').forEach(key => {
+                key.classList.remove('active');
+            });
+            displayKey.textContent = '-';
+            displayCode.textContent = 'Code: -';
+            displayWhich.textContent = 'Key: -';
+        });
+    </script>
+</body>
+
+</html>
